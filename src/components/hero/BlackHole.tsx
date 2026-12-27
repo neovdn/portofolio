@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { PINNED_QUERY } from "@/lib/mobileMotion";
 import { useReducedMotionSafe } from "@/lib/useReducedMotionSafe";
 import { fragmentShader, vertexShader } from "./blackHoleShader";
 
@@ -21,6 +22,8 @@ interface Input {
   dragRoll: number;
   /** 0 di atas halaman, 1 saat hero selesai dilewati */
   scroll: number;
+  /** Khusus HP: 0 di atas halaman, 1 saat kamera sudah masuk ke lubangnya. null di desktop */
+  dive: number | null;
   flareAngle: number;
   flareStart: number;
 }
@@ -35,7 +38,14 @@ const smooth = (v: number) => v * v * (3 - 2 * v);
 const heroHeight = (width: number, height: number) => (width >= 1024 ? height / 1.25 : height);
 
 /** Letak pusat dan ukuran black hole di dalam canvas, dalam piksel CSS. */
-function placement(width: number, canvasHeight: number) {
+function placement(width: number, canvasHeight: number, dive: number | null) {
+  if (dive !== null) {
+    return {
+      x: width * 0.5,
+      y: canvasHeight * (0.3 + 0.2 * smooth(dive)),
+      unit: Math.min(canvasHeight * 0.036, width * 0.066),
+    };
+  }
   const height = heroHeight(width, canvasHeight);
   return width >= 1024
     ? { x: width * 0.695, y: height * 0.5, unit: Math.min(height * 0.06, width * 0.037) }
@@ -88,7 +98,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
   let quality = 1.5;
   let frames = 0;
   let frameTime = 1 / 60;
-  const view = { time: 4, tilt: REST_TILT, roll: REST_ROLL, zoom: 1, fade: 1 };
+  const view = { time: 4, tilt: REST_TILT, roll: REST_ROLL, zoom: 1, fade: 1, dive: 0 };
 
   const resize = () => {
     canvas.width = Math.max(1, Math.round(canvas.clientWidth * quality));
@@ -96,7 +106,11 @@ function createRenderer(canvas: HTMLCanvasElement) {
   };
 
   const draw = (input: Input) => {
-    const place = placement(canvas.clientWidth, canvas.clientHeight);
+    const place = placement(
+      canvas.clientWidth,
+      canvas.clientHeight,
+      input.dive === null ? null : view.dive
+    );
     const age = (performance.now() - input.flareStart) / 1000 / FLARE_SECONDS;
     const strength = age < 1 ? clamp(age * 8, 0, 1) * clamp((1 - age) * 6, 0, 1) : 0;
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -112,7 +126,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
 
   /** Pose awal yang tajam, dipakai kalau perangkat tidak kuat menjalankan animasinya. */
   const drawStill = (input: Input) => {
-    Object.assign(view, { tilt: REST_TILT, roll: REST_ROLL, zoom: 1, fade: 1 });
+    Object.assign(view, { tilt: REST_TILT, roll: REST_ROLL, zoom: 1, fade: 1, dive: 0 });
     quality = 1;
     resize();
     draw({ ...input, flareStart: -Infinity });
@@ -143,6 +157,11 @@ function createRenderer(canvas: HTMLCanvasElement) {
 
   /** Mengembalikan false kalau animasinya sebaiknya dihentikan. */
   const step = (input: Input, elapsed: number) => {
+    // Layar sudah tertutup hitam (lihat `dark` di HeroSection), tidak perlu menggambar
+    if (input.dive !== null && input.dive > 0.8 && view.dive > 0.8) {
+      view.dive = input.dive;
+      return true;
+    }
     if (!keepsUp(elapsed)) return false;
     const dt = Math.min(elapsed, 0.05);
 
@@ -152,12 +171,17 @@ function createRenderer(canvas: HTMLCanvasElement) {
       input.dragRoll = damp(input.dragRoll, 0, 2.2, dt);
     }
     const sway = Math.sin(view.time * 0.22) * 0.02;
-    const tilt = REST_TILT + sway + input.lookY * 0.1 + input.dragTilt + input.scroll * 0.5;
+    const dive = input.dive ?? 0;
+    const tilt =
+      REST_TILT + sway + input.lookY * 0.1 + input.dragTilt + input.scroll * 0.5 + dive * 0.95;
     const roll = REST_ROLL + input.lookX * 0.07 + input.dragRoll;
     const speed = input.dragging ? 16 : 4;
     view.tilt = damp(view.tilt, tilt, speed, dt);
     view.roll = damp(view.roll, roll, speed, dt);
-    view.zoom = damp(view.zoom, 1 + input.scroll * 0.5, 8, dt);
+    view.dive = damp(view.dive, dive, 10, dt);
+    // Eksponensial, supaya laju mendekatnya terasa tetap dari jauh sampai masuk
+    const zoom = Math.pow(11, smooth(clamp(dive / 0.92, 0, 1)));
+    view.zoom = damp(view.zoom, (1 + input.scroll * 0.5) * zoom, 10, dt);
     view.fade = damp(view.fade, 1 - smooth(clamp((input.scroll - 0.2) / 0.6, 0, 1)), 10, dt);
     draw(input);
     return true;
@@ -190,6 +214,7 @@ export function BlackHole({ className }: { className?: string }) {
     dragTilt: 0,
     dragRoll: 0,
     scroll: 0,
+    dive: null,
     flareAngle: 0,
     flareStart: -Infinity,
   });
@@ -202,6 +227,8 @@ export function BlackHole({ className }: { className?: string }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    // Tentukan posisinya sebelum gambar pertama supaya tidak melompat di HP
+    if (window.matchMedia(PINNED_QUERY).matches) input.current.dive = 0;
     const created = createRenderer(canvas);
     renderer.current = created;
     const refresh = () => {
@@ -248,15 +275,40 @@ export function BlackHole({ className }: { className?: string }) {
     const onScroll = () => {
       const canvas = canvasRef.current;
       if (!canvas) return;
+      const hero = canvas.closest("section");
+      if (hero && window.matchMedia(PINNED_QUERY).matches) {
+        input.current.scroll = 0;
+        input.current.dive = clamp(
+          window.scrollY / Math.max(1, hero.offsetHeight - canvas.clientHeight),
+          0,
+          1
+        );
+        return;
+      }
       const height = heroHeight(canvas.clientWidth, canvas.clientHeight);
+      input.current.dive = null;
       input.current.scroll = clamp(window.scrollY / height, 0, 1);
+    };
+    // Memiringkan HP ikut menggeser sudut pandang. iOS butuh izin khusus, jadi di sana diam saja
+    let level: number | null = null;
+    const onTilt = (e: DeviceOrientationEvent) => {
+      if (e.beta === null || e.gamma === null) return;
+      level ??= e.beta;
+      input.current.lookX = clamp(e.gamma / 22, -1.6, 1.6);
+      input.current.lookY = clamp((e.beta - level) / 18, -1.6, 1.6);
     };
     onScroll();
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    if (window.matchMedia("(pointer: coarse)").matches) {
+      window.addEventListener("deviceorientation", onTilt);
+    }
     return () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("deviceorientation", onTilt);
     };
   }, [running]);
 
@@ -286,7 +338,7 @@ export function BlackHole({ className }: { className?: string }) {
     if (e.type !== "pointerup" || pointer.current.travelled > 6) return;
     // Klik tanpa menggeser: lempar segumpal gas ke arah titik itu
     const rect = e.currentTarget.getBoundingClientRect();
-    const place = placement(rect.width, rect.height);
+    const place = placement(rect.width, rect.height, input.current.dive);
     input.current.flareAngle = diskAngle(
       e.clientX - rect.left - place.x,
       place.y - (e.clientY - rect.top)
@@ -303,7 +355,7 @@ export function BlackHole({ className }: { className?: string }) {
           fill
           loading="eager"
           sizes="100vw"
-          className="object-cover object-[90%_50%] lg:object-center"
+          className="object-cover object-[90%_50%] lg:object-center pinned:bottom-auto pinned:h-[60%]!"
         />
       ) : (
         <canvas
@@ -315,7 +367,7 @@ export function BlackHole({ className }: { className?: string }) {
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
           className={cn(
-            "absolute inset-x-0 top-0 h-full w-full touch-pan-y select-none [mask-image:linear-gradient(to_bottom,black_82%,transparent)] transition-opacity duration-1000 motion-reduce:transition-none lg:h-[125%] lg:[mask-image:linear-gradient(to_bottom,black_68%,transparent)]",
+            "absolute inset-x-0 top-0 h-full w-full touch-pan-y select-none [mask-image:linear-gradient(to_bottom,black_82%,transparent)] transition-opacity duration-1000 motion-reduce:transition-none lg:h-[125%] lg:[mask-image:linear-gradient(to_bottom,black_68%,transparent)] pinned:[mask-image:none]",
             status === "ready" ? "opacity-100" : "opacity-0",
             running && "cursor-grab active:cursor-grabbing"
           )}

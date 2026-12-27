@@ -34,7 +34,7 @@ function Shot({
   );
 }
 
-function ProjectText({ project, wide = false }: { project: Project; wide?: boolean }) {
+export function ProjectText({ project, wide = false }: { project: Project; wide?: boolean }) {
   const external = project.liveUrl ?? project.githubUrl;
 
   return (

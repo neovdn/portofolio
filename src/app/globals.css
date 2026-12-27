@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Layar HP yang cukup tinggi untuk adegan yang ditahan. Sama dengan PINNED_QUERY di lib/mobileMotion.ts */
+@custom-variant pinned (@media (max-width: 1023px) and (min-height: 600px) and (prefers-reduced-motion: no-preference));
+
 @theme {
   --color-primary: #111111;
   --color-brand-bg: #F5F5F3;

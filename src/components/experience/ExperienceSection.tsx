@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { experiences, projects } from "@/data/portfolioData";
 import { Experience } from "@/types";
 import { cn } from "@/lib/utils";
+import { RiseIn } from "@/components/ui/ScrollMotion";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -36,7 +37,7 @@ function CurrentRole({ exp }: { exp: Experience }) {
   const project = projects.find((p) => p.slug === exp.projectSlug);
 
   return (
-    <article className="relative flex flex-col overflow-hidden rounded-3xl bg-[#111111] p-7 text-[#F5F5F3] lg:p-9">
+    <RiseIn as="article" className="relative flex flex-col overflow-hidden rounded-3xl bg-[#111111] p-7 text-[#F5F5F3] lg:p-9">
       <div className="flex items-center gap-4">
         <Logo exp={exp} className="h-16 w-16" />
         <p className="text-base leading-snug text-[#C9C9C6]">
@@ -70,7 +71,7 @@ function CurrentRole({ exp }: { exp: Experience }) {
           </div>
         </Link>
       )}
-    </article>
+    </RiseIn>
   );
 }
 
@@ -87,7 +88,8 @@ export function ExperienceSection() {
 
           <div className="flex flex-col gap-4">
             {past.map((exp, i) => (
-              <details
+              <RiseIn
+                as="details"
                 key={exp.id}
                 name="experience"
                 open={i === 0}
@@ -114,7 +116,7 @@ export function ExperienceSection() {
                     <li key={highlight}>{highlight}</li>
                   ))}
                 </ul>
-              </details>
+              </RiseIn>
             ))}
           </div>
         </div>

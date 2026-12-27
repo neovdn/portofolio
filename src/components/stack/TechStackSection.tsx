@@ -18,6 +18,7 @@ import {
   SiPostman,
   SiGit,
 } from "react-icons/si";
+import { LightUp } from "@/components/ui/ScrollMotion";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
 interface TechGroup {
@@ -78,15 +79,15 @@ export function TechStackSection() {
               <dd className="mt-4">
                 <ul className="flex flex-wrap gap-x-7 gap-y-3.5">
                   {group.items.map(({ name, icon: Icon }) => (
-                    <li
+                    <LightUp
                       key={name}
-                      className="flex items-center gap-2.5 text-xl font-medium tracking-[-0.02em] text-[#111111] lg:text-[1.375rem]"
+                      className="flex items-center gap-3 text-[1.75rem] font-medium leading-tight tracking-[-0.03em] text-[#111111] lg:gap-2.5 lg:text-[1.375rem] lg:tracking-[-0.02em]"
                     >
                       <span aria-hidden="true">
-                        <Icon className="h-5 w-5" />
+                        <Icon className="h-6 w-6 lg:h-5 lg:w-5" />
                       </span>
                       {name}
-                    </li>
+                    </LightUp>
                   ))}
                 </ul>
               </dd>

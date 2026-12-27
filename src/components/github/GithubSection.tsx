@@ -1,5 +1,6 @@
 import React from "react";
 import { GithubData } from "@/types";
+import { RiseIn } from "@/components/ui/ScrollMotion";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ContributionGrid } from "./ContributionGrid";
 
@@ -33,7 +34,7 @@ export function GithubSection({ data }: { data: GithubData }) {
           {data.featuredRepos.map((repo) => {
             const pushed = lastPush(repo.pushedAt);
             return (
-              <li key={repo.name}>
+              <RiseIn as="li" key={repo.name}>
                 <a
                   href={repo.url}
                   target="_blank"
@@ -51,7 +52,7 @@ export function GithubSection({ data }: { data: GithubData }) {
                     {pushed && `, last updated ${pushed}`}
                   </p>
                 </a>
-              </li>
+              </RiseIn>
             );
           })}
         </ul>
