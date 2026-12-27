@@ -1,9 +1,4 @@
-import {
-  GithubData,
-  GithubRepo,
-  ContributionDay,
-  ContributionWeek,
-} from "@/types";
+import { ContributionWeek, GithubData, GithubRepo } from "@/types";
 import { githubData as defaultGithubData } from "@/data/portfolioData";
 
 const LEVEL_MAP: Record<string, number> = {
@@ -14,26 +9,17 @@ const LEVEL_MAP: Record<string, number> = {
   FOURTH_QUARTILE: 4,
 };
 
+const REVALIDATE_SECONDS = 3600;
+
 interface GraphQLResponse {
   data?: {
     user?: {
-      name: string | null;
       login: string;
       url: string;
       repositories: {
-        totalCount: number;
         nodes: {
           name: string;
-          description: string | null;
           primaryLanguage: { name: string } | null;
-          languages: {
-            edges: {
-              size: number;
-              node: { name: string };
-            }[];
-          };
-          stargazerCount: number;
-          forkCount: number;
           pushedAt: string;
           url: string;
         }[];
@@ -56,30 +42,26 @@ interface GraphQLResponse {
   errors?: { message: string }[];
 }
 
+interface RestRepo {
+  name: string;
+  language: string | null;
+  html_url: string;
+  pushed_at: string;
+}
+
+type LiveRepo = Pick<GithubRepo, "name" | "url" | "pushedAt"> & { language: string | null };
+
 const GITHUB_GRAPHQL_QUERY = `
 query GetUserContributionsAndRepos($username: String!) {
   user(login: $username) {
-    name
     login
     url
-    repositories(first: 50, orderBy: {field: PUSHED_AT, direction: DESC}, privacy: PUBLIC, isFork: false) {
-      totalCount
+    repositories(first: 100, orderBy: {field: PUSHED_AT, direction: DESC}, privacy: PUBLIC, ownerAffiliations: OWNER) {
       nodes {
         name
-        description
         primaryLanguage {
           name
         }
-        languages(first: 10, orderBy: {field: SIZE, direction: DESC}) {
-          edges {
-            size
-            node {
-              name
-            }
-          }
-        }
-        stargazerCount
-        forkCount
         pushedAt
         url
       }
@@ -101,189 +83,133 @@ query GetUserContributionsAndRepos($username: String!) {
 }
 `;
 
-/**
- * Fetch GitHub user profile, contribution graph, and public repositories from GitHub GraphQL API.
- * Uses process.env.GITHUB_TOKEN server-side.
- * Gracefully falls back to REST API or neutral defaults if unavailable.
- */
-export async function getGithubData(
-  targetUsername?: string
-): Promise<GithubData> {
-  const username =
-    targetUsername || process.env.GITHUB_USERNAME || "neovdn";
-  const token = process.env.GITHUB_TOKEN?.trim();
+/** Isi repo pilihan dengan data terbaru. Deskripsinya tetap dari portfolioData. */
+function mergeRepos(live: LiveRepo[]): GithubRepo[] {
+  return defaultGithubData.featuredRepos.map((repo) => {
+    const match = live.find((r) => r.name === repo.name);
+    if (!match) return repo;
+    return {
+      ...repo,
+      url: match.url,
+      language: match.language ?? repo.language,
+      pushedAt: match.pushedAt,
+    };
+  });
+}
 
-  // 1. Attempt GraphQL query (preferred for authentic contribution calendar + language stats)
-  if (token) {
-    try {
-      const res = await fetch("https://api.github.com/graphql", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": "Neo-Portfolio",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          query: GITHUB_GRAPHQL_QUERY,
-          variables: { username },
-        }),
-        next: { revalidate: 3600 }, // Cache on server, revalidate every hour
-      });
+/** Kalender kontribusi dan repo lewat GraphQL. Butuh token yang masih berlaku. */
+async function fetchWithToken(username: string, token: string): Promise<GithubData | null> {
+  const res = await fetch("https://api.github.com/graphql", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "User-Agent": "portfolio-site",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ query: GITHUB_GRAPHQL_QUERY, variables: { username } }),
+    next: { revalidate: REVALIDATE_SECONDS },
+  });
 
-      if (res.ok) {
-        const json: GraphQLResponse = await res.json();
-        const user = json.data?.user;
-
-        if (user) {
-          // Calculate top languages by total bytes across public repositories
-          const langMap: Record<string, number> = {};
-          let totalBytes = 0;
-
-          user.repositories.nodes.forEach((repo) => {
-            repo.languages.edges.forEach((edge) => {
-              langMap[edge.node.name] =
-                (langMap[edge.node.name] || 0) + edge.size;
-              totalBytes += edge.size;
-            });
-          });
-
-          const topLanguages = Object.entries(langMap)
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 5)
-            .map(([name, bytes]) => ({
-              name,
-              percentage:
-                totalBytes > 0 ? Math.round((bytes / totalBytes) * 100) : 0,
-            }));
-
-          // Featured Repos: Take top 6 recently active repositories
-          const featuredRepos: GithubRepo[] = user.repositories.nodes
-            .slice(0, 6)
-            .map((r) => ({
-              name: r.name,
-              description: r.description || "Public repository on GitHub",
-              language: r.primaryLanguage?.name || "Plain Text",
-              stars: r.stargazerCount || 0,
-              forks: r.forkCount || 0,
-              url: r.url,
-              pushedAt: r.pushedAt,
-            }));
-
-          // Contribution Calendar and Streaks
-          const rawWeeks =
-            user.contributionsCollection.contributionCalendar.weeks;
-          const totalContributions =
-            user.contributionsCollection.contributionCalendar
-              .totalContributions;
-
-          let maxStreak = 0;
-          let tempStreak = 0;
-          const allDays: { count: number; date: string }[] = [];
-
-          const weeks: ContributionWeek[] = rawWeeks.map((w) => {
-            // A standard week has 7 weekday slots (0 = Sun, ..., 6 = Sat)
-            const days: (ContributionDay | null)[] = new Array(7).fill(null);
-            for (const d of w.contributionDays) {
-              const level = LEVEL_MAP[d.contributionLevel] ?? 0;
-              days[d.weekday] = {
-                date: d.date,
-                count: d.contributionCount,
-                level,
-                weekday: d.weekday,
-              };
-              allDays.push({ count: d.contributionCount, date: d.date });
-            }
-            return { days };
-          });
-
-          // Calculate peak consecutive active days streak
-          for (const day of allDays) {
-            if (day.count > 0) {
-              tempStreak++;
-              if (tempStreak > maxStreak) maxStreak = tempStreak;
-            } else {
-              tempStreak = 0;
-            }
-          }
-
-          const contributionMatrix = weeks.map((w) =>
-            w.days.map((d) => (d ? d.level : 0))
-          );
-
-          return {
-            username: user.login,
-            profileUrl: user.url,
-            totalContributions,
-            activeReposCount: user.repositories.totalCount,
-            longestStreakDays: maxStreak,
-            topLanguages,
-            featuredRepos,
-            contributionCalendar: {
-              totalContributions,
-              weeks,
-            },
-            contributionMatrix,
-          };
-        }
-      }
-    } catch (error) {
-      console.warn("GitHub GraphQL fetch encountered an error:", error);
-    }
+  if (!res.ok) {
+    const hint =
+      res.status === 401 ? " GITHUB_TOKEN ditolak, kemungkinan kedaluwarsa atau dicabut." : "";
+    console.error(`[github] GraphQL gagal dengan status ${res.status}.${hint}`);
+    return null;
   }
 
-  // 2. Fallback to REST API if GraphQL fails or token is missing
-  try {
-    const headers: HeadersInit = {
-      Accept: "application/vnd.github.v3+json",
-      "User-Agent": "Neo-Portfolio",
-    };
-    if (token) {
-      headers["Authorization"] = `Bearer ${token}`;
-    }
+  const json: GraphQLResponse = await res.json();
+  const user = json.data?.user;
+  if (!user) {
+    console.error("[github] GraphQL tanpa data user:", json.errors?.map((e) => e.message));
+    return null;
+  }
 
-    const [userRes, reposRes] = await Promise.all([
-      fetch(`https://api.github.com/users/${username}`, {
-        headers,
-        next: { revalidate: 3600 },
-      }),
-      fetch(
-        `https://api.github.com/users/${username}/repos?sort=pushed&per_page=30`,
-        {
-          headers,
-          next: { revalidate: 3600 },
-        }
-      ),
-    ]);
-
-    if (userRes.ok && reposRes.ok) {
-      const userData = await userRes.json();
-      const rawRepos = await reposRes.json();
-
-      const featuredRepos: GithubRepo[] = Array.isArray(rawRepos)
-        ? rawRepos
-            .filter((r: { fork?: boolean }) => !r.fork)
-            .slice(0, 6)
-            .map((r: { name: string; description: string | null; language: string | null; stargazers_count: number; forks_count: number; html_url: string; pushed_at: string }) => ({
-              name: r.name,
-              description: r.description || "Public repository on GitHub",
-              language: r.language || "Plain Text",
-              stars: r.stargazers_count || 0,
-              forks: r.forks_count || 0,
-              url: r.html_url,
-              pushedAt: r.pushed_at,
-            }))
-        : [];
-
-      return {
-        ...defaultGithubData,
-        username: userData.login || username,
-        profileUrl: userData.html_url || `https://github.com/${username}`,
-        activeReposCount: userData.public_repos ?? featuredRepos.length,
-        featuredRepos,
+  const calendar = user.contributionsCollection.contributionCalendar;
+  const weeks: ContributionWeek[] = calendar.weeks.map((week) => {
+    // Tiap minggu punya 7 slot tetap (0 = Minggu) supaya barisnya sejajar
+    const days: ContributionWeek["days"] = new Array(7).fill(null);
+    for (const day of week.contributionDays) {
+      days[day.weekday] = {
+        date: day.date,
+        count: day.contributionCount,
+        level: LEVEL_MAP[day.contributionLevel] ?? 0,
+        weekday: day.weekday,
       };
     }
-  } catch (restError) {
-    console.error("GitHub REST fallback failed:", restError);
+    return { days };
+  });
+
+  return {
+    username: user.login,
+    profileUrl: user.url,
+    totalContributions: calendar.totalContributions,
+    featuredRepos: mergeRepos(
+      user.repositories.nodes.map((r) => ({
+        name: r.name,
+        url: r.url,
+        pushedAt: r.pushedAt,
+        language: r.primaryLanguage?.name ?? null,
+      }))
+    ),
+    contributionCalendar: { totalContributions: calendar.totalContributions, weeks },
+  };
+}
+
+/** Cadangan tanpa token, jadi tidak ikut mati saat token kedaluwarsa. */
+async function fetchPublic(username: string): Promise<GithubData | null> {
+  const res = await fetch(
+    `https://api.github.com/users/${username}/repos?sort=pushed&per_page=100`,
+    {
+      headers: { Accept: "application/vnd.github+json", "User-Agent": "portfolio-site" },
+      next: { revalidate: REVALIDATE_SECONDS },
+    }
+  );
+
+  if (!res.ok) {
+    console.error(`[github] REST publik gagal dengan status ${res.status}.`);
+    return null;
+  }
+
+  const repos: RestRepo[] = await res.json();
+  return {
+    ...defaultGithubData,
+    username,
+    profileUrl: `https://github.com/${username}`,
+    featuredRepos: mergeRepos(
+      repos.map((r) => ({
+        name: r.name,
+        url: r.html_url,
+        pushedAt: r.pushed_at,
+        language: r.language,
+      }))
+    ),
+  };
+}
+
+/**
+ * Data GitHub untuk halaman depan. Urutannya: GraphQL dengan token, lalu REST publik,
+ * lalu daftar statis di portfolioData. Halaman tidak pernah gagal karena GitHub.
+ */
+export async function getGithubData(): Promise<GithubData> {
+  const username = process.env.GITHUB_USERNAME || defaultGithubData.username;
+  const token = process.env.GITHUB_TOKEN?.trim();
+
+  try {
+    if (token) {
+      const data = await fetchWithToken(username, token);
+      if (data) return data;
+    } else {
+      console.warn("[github] GITHUB_TOKEN kosong, kalender kontribusi tidak ditampilkan.");
+    }
+  } catch (error) {
+    console.error("[github] GraphQL tidak bisa dihubungi:", error);
+  }
+
+  try {
+    const data = await fetchPublic(username);
+    if (data) return data;
+  } catch (error) {
+    console.error("[github] REST publik tidak bisa dihubungi:", error);
   }
 
   return defaultGithubData;

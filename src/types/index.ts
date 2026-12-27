@@ -5,6 +5,8 @@ export interface Project {
   title: string;
   subtitle: string;
   tagline: string;
+  /** Satu-dua kalimat untuk halaman depan */
+  summary: string;
   description: string;
   category: string;
   year: string;
@@ -14,11 +16,14 @@ export interface Project {
   coverImage: string;
   images?: string[];
   featured: boolean;
+  /** Komposisi di halaman depan. Kosong berarti masuk daftar "More projects" */
+  scene?: "tilt" | "fan" | "open";
+  /** Warna latar saat project ini di tengah layar */
+  tint?: string;
   caseStudy: CaseStudy;
 }
 
 export interface CaseStudy {
-  overview: string;
   problem: string;
   solution: string;
   myRole: string;
@@ -38,7 +43,6 @@ export interface CaseStudy {
     title: string;
     description: string;
     steps: {
-      step: string;
       label: string;
       detail: string;
     }[];
@@ -70,17 +74,20 @@ export interface Experience {
   highlights: string[];
   technologies: string[];
   logo?: string;
+  /** Warna kartu, diambil dari warna logo perusahaan */
+  tint?: string;
+  /** Logo berbentuk lingkaran penuh, tidak perlu jarak dari tepi kotaknya */
+  logoFill?: boolean;
+  /** Studi kasus yang dikerjakan di sini */
+  projectSlug?: string;
 }
 
 export interface GithubRepo {
   name: string;
   description: string;
   language: string;
-  stars: number;
   url: string;
-  isPrivate?: boolean;
   pushedAt?: string;
-  forks?: number;
 }
 
 export interface ContributionDay {
@@ -103,14 +110,8 @@ export interface GithubData {
   username: string;
   profileUrl: string;
   totalContributions: number;
-  activeReposCount: number;
-  longestStreakDays: number;
-  topLanguages: { name: string; percentage: number }[];
   featuredRepos: GithubRepo[];
-  // Structured calendar with exact counts, dates, and week alignment
   contributionCalendar: GithubCalendar;
-  // 52 weeks x 7 days (0 to 4 intensity)
-  contributionMatrix: number[][];
 }
 
 export interface PersonalInfo {

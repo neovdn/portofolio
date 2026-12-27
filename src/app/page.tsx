@@ -14,8 +14,11 @@ export default async function HomePage() {
   return (
     <HomeShell>
       <main className="flex-1 w-full">
-        <HeroSection />
-        <WorkSection />
+        {/* Hero dan Selected work berbagi satu latar, jadi tidak ada garis potong di antaranya */}
+        <div className="relative isolate">
+          <HeroSection />
+          <WorkSection />
+        </div>
         <ExperienceSection />
         <TechStackSection />
         <GithubSection data={githubData} />

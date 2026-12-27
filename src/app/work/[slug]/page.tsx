@@ -31,8 +31,8 @@ export async function generateMetadata({
   }
 
   return {
-    title: `${project.title} · Case Study · Bernhardth Neo Videan`,
-    description: project.tagline,
+    title: `${project.title} · Case study · Bernhardth Neo Videan`,
+    description: project.summary,
   };
 }
 

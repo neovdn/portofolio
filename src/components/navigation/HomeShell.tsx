@@ -32,7 +32,7 @@ export function HomeShell({ children }: HomeShellProps) {
   }, []);
 
   return (
-    <div className="relative min-h-screen bg-[#F5F5F3] text-[#111111] editorial-grid flex flex-col justify-between selection:bg-[#111111] selection:text-[#F5F5F3]">
+    <div className="relative min-h-screen bg-[#F5F5F3] text-[#111111] flex flex-col justify-between selection:bg-[#111111] selection:text-[#F5F5F3]">
       {/* Editorial Scroll Progress Bar */}
       <motion.div
         style={{ scaleX }}

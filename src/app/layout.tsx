@@ -19,7 +19,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Bernhardth Neo Videan · Full-Stack Developer",
   description:
-    "A monochromatic, elegant, and highly-crafted interactive portfolio presenting Neo primarily through his work, experience, and developer activity.",
+    "Full-stack developer in Indonesia building web apps, mobile apps, and AI agents. See projects, experience, and code.",
   authors: [{ name: "Bernhardth Neo Videan", url: "https://github.com/neovdn" }],
   icons: {
     icon: [
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Bernhardth Neo Videan · Full-Stack Developer",
     description:
-      "A monochromatic, elegant, and highly-crafted interactive portfolio presenting Neo primarily through his work, experience, and developer activity.",
+      "Full-stack developer in Indonesia building web apps, mobile apps, and AI agents. See projects, experience, and code.",
     type: "website",
     locale: "en_US",
   },

@@ -27,6 +27,8 @@ export const projects: Project[] = [
     subtitle: "Job Application Tracker & Recruitment Funnel Analytics",
     tagline:
       "Modern web-based job application management platform and recruitment funnel analytics engine engineered with empathetic UX and localized hiring workflows.",
+    summary:
+      "A job application tracker for Indonesian jobseekers. Log every application, keep interview dates in one place, and see which stage you keep getting stuck at.",
     description:
       "A comprehensive job application tracking platform engineered for Indonesian jobseekers to organize, monitor, and analyze recruitment funnels in one place. Built with Laravel 12, Inertia.js v2, and React 18, featuring rapid application logging, duplicate submission detection, interview schedule management, and real-time recruitment funnel analytics powered by PostgreSQL.",
     category: "Full-Stack Web Application",
@@ -50,15 +52,15 @@ export const projects: Project[] = [
       "/image/appliedin3.webp",
     ],
     featured: true,
+    scene: "tilt",
+    tint: "#D5E4F3",
     caseStudy: {
-      overview:
-        "AppliedIn is a modern web-based job application tracker and career funnel analytics platform built to eliminate the administrative friction of job hunting for jobseekers in Indonesia. Active candidates frequently submit dozens of applications across fragmented channels—including JobStreet, LinkedIn, Glints, Kalibrr, direct email, and corporate career portals. Without a centralized tracking mechanism, applicants often lose interview meeting links, forget submission specifics, or submit duplicate applications to the same openings. AppliedIn provides a structured, responsive, and empathetic workspace tailored specifically to the realities of the Indonesian hiring landscape.",
       problem:
-        "Job hunting across disconnected job boards causes severe organizational overhead and mental fatigue. Applicants lose track of interview dates across multiple conferencing tools, duplicate submissions to identical positions, and struggle to identify why applications fail. Existing spreadsheet templates are clumsy on mobile devices, require manual date maintenance, and offer no native analytics on conversion rates, stage drop-offs, or recruiter response times. Furthermore, general-purpose international trackers lack localized context such as Indonesian time zones (WIB/WITA/WIT), Rupiah currency denominations, and local job board categories.",
+        "Jobseekers in Indonesia apply through JobStreet, LinkedIn, Glints, Kalibrr, email, and company portals, often all in the same week. Interview links get lost, the same opening gets a second application, and it's hard to see which stage keeps going wrong. Spreadsheets are awkward on a phone, and international trackers don't handle WIB, WITA, WIT, or Rupiah.",
       solution:
-        "Engineered a monolithic web application pairing Laravel 12 with Inertia.js v2 and a React 18/TypeScript frontend. The system features an ultra-fast logging flow requiring only company, role, and application date, while offering rich optional metadata (job types, remote/hybrid/WFO arrangements, salary ranges, HR contacts). It incorporates intelligent duplicate detection to prevent redundant submissions, an interview schedule manager with direct meeting launch buttons, and a dedicated domain analytics engine (ApplicationStatsService) paired with Recharts to deliver interactive funnel conversion rates, drop-off analysis, and 12-month application volume trends. Data privacy is enforced at the database policy level, backed by Neon Serverless PostgreSQL and verified by 53 automated Pest PHP tests.",
+        "Logging an application takes three fields: company, role, and date. Salary range, work arrangement, and HR contact are optional. AppliedIn warns about duplicates, keeps every interview next to its meeting link, and charts how far applications get before they stop.",
       myRole:
-        "Creator & Full-Stack Engineer. Designed the PostgreSQL relational schema, implemented domain services, custom Action classes, and Backed Enum state machines in Laravel 12, built the reactive Inertia.js v2 + React 18 frontend with Tailwind CSS and Recharts, integrated Google OAuth authentication, and authored a 53-scenario automated test suite using Pest PHP.",
+        "I built all of it: the PostgreSQL schema, the Laravel services, the React interface, Google sign-in, and the tests.",
       technologies: [
         {
           category: "Backend & Monolith Architecture",
@@ -101,90 +103,83 @@ export const projects: Project[] = [
       ],
       architecture: {
         summary:
-          "AppliedIn implements an Inertia.js v2 monolith architecture that combines the developer velocity and server-side robustness of Laravel 12 with the client-side responsiveness of React 18. Business logic is organized into single-responsibility Action classes and a dedicated ApplicationStatsService, completely decoupling statistical calculations from the HTTP delivery layer.",
+          "Laravel and React live in one codebase, joined by Inertia. The funnel math sits in its own service, separate from the pages that show it.",
         components: [
           {
-            layer: "Presentation Layer",
-            name: "React 18 + Inertia.js v2 Workspace",
+            layer: "Interface",
+            name: "React 18 and Inertia.js v2",
             description:
-              "SPA-like interactive interface offering client-side routing without full page refreshes, instant multi-filter search, and interactive modal drawers for rapid logging.",
+              "Pages change without a full reload. Search, filters, and the add form respond right away.",
           },
           {
-            layer: "Domain Service Layer",
-            name: "ApplicationStatsService & Status Actions",
+            layer: "Logic",
+            name: "ApplicationStatsService",
             description:
-              "Encapsulated service calculating hiring funnel progression, stage drop-off percentages, source performance metrics, and 12-month rolling trends.",
+              "Works out funnel progress, drop-off per stage, which job board performs best, and 12-month trends.",
           },
           {
-            layer: "State & Workflow Layer",
-            name: "PHP Backed Enums with Funnel Rank Weights",
+            layer: "Status",
+            name: "PHP enums with a rank",
             description:
-              "Strictly typed status machine (applied, screening, test, interview_hr, interview_user, offering, accepted, rejected, ghosted, withdrawn) with rank weighting that allows status skipping without corrupting funnel statistics.",
+              "Ten statuses from applied to accepted or ghosted. Each has a rank, so skipping a stage doesn't break the numbers.",
           },
           {
-            layer: "Data & Security Layer",
-            name: "Neon PostgreSQL & Eloquent Policies",
+            layer: "Data",
+            name: "Neon PostgreSQL and Eloquent policies",
             description:
-              "Serverless relational storage secured by strict Laravel Eloquent Policies, ensuring every query is scoped exclusively to the authenticated user.",
+              "Every query is limited to the signed-in user.",
           },
         ],
       },
       keyFeatures: [
         {
-          title: "Rapid Application Logging & Duplicate Guard",
-          description:
-            "Fast entry form requiring only mandatory company and position fields with automated warnings when recording an application at a previously applied company.",
+          title: "Quick logging with a duplicate warning",
+          description: "Company and role are enough to save. You get a warning if you've applied to that company before.",
         },
         {
-          title: "Schedule & Interview Manager",
-          description:
-            "Dedicated scheduling for technical tests, psychometrics, and HR/User interviews with direct meeting launch buttons (Google Meet, Zoom, Teams) or physical venue addresses.",
+          title: "Interview schedule",
+          description: "Tests and interviews in one list, with a button that opens Google Meet, Zoom, or Teams, or the address if it's on site.",
         },
         {
-          title: "Recruitment Funnel & Conversion Analytics",
-          description:
-            "Visual funnel tracking conversion rates from Applied to Offering, surfacing exact drop-off bottlenecks and ghosting ratios.",
+          title: "Funnel chart",
+          description: "Shows how many applications reach each stage, from applied to offer, and where they go quiet.",
         },
         {
-          title: "Job Board Source & Trend Breakdown",
-          description:
-            "Recharts-powered distribution charts identifying which job portals yield the highest interview conversion rates and tracking 12-month application activity.",
+          title: "Job board comparison",
+          description: "Which portal actually leads to interviews, plus activity over the last 12 months.",
         },
         {
-          title: "Chronological Status History Timeline",
-          description:
-            "Vertical audit trail recording status transitions, stage notes, and dates for every phase of each application.",
+          title: "Status history",
+          description: "A timeline with dates and notes for every step of an application.",
         },
         {
-          title: "Full Indonesian Localization",
-          description:
-            "Built for the local market with WIB/WITA/WIT timezones, Rupiah currency formatting, and popular Indonesian job platforms (JobStreet, Glints, Kalibrr).",
+          title: "Made for Indonesia",
+          description: "WIB, WITA, and WIT time zones, Rupiah, and local job boards.",
         },
       ],
       technicalDecisions: [
         {
-          decision: "Inertia.js v2 Monolith over Separate REST/GraphQL API",
+          decision: "Why one codebase instead of a separate API",
           reason:
-            "Eliminates API versioning overhead and duplicate type definitions while delivering a fluid single-page application experience directly powered by Laravel controllers and Eloquent models.",
+            "Inertia lets Laravel controllers feed React pages directly. There is no API to version and no types to keep in sync by hand.",
         },
         {
-          decision: "Rank-Weighted Status Enums for Funnel Math",
+          decision: "Why statuses have a rank",
           reason:
-            "Candidates often skip formal intermediate stages (e.g. going directly from Applied to Interview). Rank-weighted Enums ensure funnel analytics correctly infer preceding stage completion without manual backfilling.",
+            "People often jump from applied straight to interview. With a rank, the chart knows the earlier stages were passed without anyone filling them in.",
         },
         {
-          decision: "Neon Serverless PostgreSQL Storage",
+          decision: "Why Neon",
           reason:
-            "Provides elastic relational database scaling with automatic branching and zero-compute idle costs, connected through Laravel's standard PostgreSQL PDO driver.",
+            "It is regular PostgreSQL that scales down to nothing when idle, and Laravel connects with its standard driver.",
         },
         {
-          decision: "Comprehensive Pest PHP Test Coverage",
+          decision: "What the 53 tests cover",
           reason:
-            "53 automated unit and feature tests guaranteeing data isolation across users, accurate funnel math in ApplicationStatsService, and valid lifecycle state transitions.",
+            "That users can't see each other's data, that the funnel math is right, and that a status can only move in valid ways.",
         },
       ],
-      outcome:
-        "Successfully launched to production at appliedin.web.id with 53 passing automated tests. Provides jobseekers with a high-clarity workspace that eliminates duplicate applications, prevents missed interviews, and delivers data-driven insights into their personal recruitment pipeline.",
+      outcome: "AppliedIn is live at appliedin.web.id, with 53 automated tests passing.",
     },
   },
   {
@@ -195,6 +190,8 @@ export const projects: Project[] = [
     subtitle: "High-Concurrency Retail Engine & Inventory Control",
     tagline:
       "Enterprise-grade multi-branch POS and inventory control system engineered with pessimistic row locking, strict multi-tenant query scoping, and reactive Notion-style aesthetics.",
+    summary:
+      "Point of sale and stock control for shops with several branches. Rows are locked during checkout, so two cashiers can't sell the same last item.",
     description:
       "An enterprise-scale Point of Sale (POS) and Multi-Branch Inventory Control system built with a structured modular monolith. Engineered to guarantee financial transaction integrity and prevent inventory overselling during concurrent cashier operations using InnoDB pessimistic row locking, atomic inter-branch stock transfers, and automated physical cash float reconciliations.",
     category: "Full-Stack & Concurrency Systems",
@@ -213,15 +210,15 @@ export const projects: Project[] = [
     coverImage: "/image/pos1.webp",
     images: ["/image/pos1.webp", "/image/pos2.webp", "/image/pos3.webp"],
     featured: true,
+    scene: "fan",
+    tint: "#EADFCB",
     caseStudy: {
-      overview:
-        "This project is an enterprise-scale Point of Sale (POS) and Multi-Branch Inventory Control system designed around a structured modular monolith architecture. The primary engineering focus lies on transactional financial integrity and the rigorous prevention of inventory overselling across high-frequency checkouts through database-level InnoDB pessimistic row locking (lockForUpdate) wrapped in atomic database transactions. The system enforces tenant query scoping across branches, cash drawer float reconciliations for cashier shifts, atomic inter-branch stock transfer approval workflows, and interactive gross profit and COGS analytics inside a Notion-inspired workspace interface.",
       problem:
-        "Multi-branch retail businesses often struggle with inventory drift, concurrency race conditions during simultaneous cashier checkouts, and untracked physical cash discrepancies. When multiple cashiers ring up identical limited-stock items simultaneously, naive database queries produce negative stock and phantom sales. Furthermore, unverified inter-branch inventory transfers and chaotic shift handovers lead to unaccountable revenue leakage.",
+        "When two cashiers sell the last item at the same moment, a naive system lets both sales through and stock goes negative. Shops with several branches also lose track of transfers between stores, and cash goes missing between shifts with no record of when.",
       solution:
-        "Engineered a high-concurrency Laravel 12 application featuring a dedicated Domain Service Layer (CheckoutService, ShiftService, InventoryService). Real-time inventory deduction is guarded by MySQL InnoDB pessimistic row locking (lockForUpdate) inside atomic transactions, guaranteeing zero overselling. Branch data isolation is enforced via multi-tenant query scoping, cashier shifts require mandatory physical float reconciliation with variance logging, and stock transfers execute atomically upon manager approval.",
+        "Checkout locks the stock row in the database until the sale is saved, so the second cashier waits a moment and sees the real number. Each branch only sees its own data, every shift starts and ends with a cash count, and transfers move stock only after a manager approves.",
       myRole:
-        "Lead Full-Stack Architect & Backend Engineer. Designed database schemas, isolation scopes, concurrency locks, domain services, Livewire reactive components, Notion-inspired design tokens, and comprehensive Pest PHP test suites.",
+        "I designed the database, the locking, the service layer, the interface, and the tests.",
       technologies: [
         {
           category: "Backend & Architecture",
@@ -262,90 +259,83 @@ export const projects: Project[] = [
       ],
       architecture: {
         summary:
-          "The architecture implements a clean Domain Service Layer atop Laravel 12, separating business logic from HTTP transport and reactive Livewire state. All financial and inventory mutations are encapsulated inside transactional services executing pessimistic row locks against the InnoDB storage engine.",
+          "Business rules live in services, apart from the pages. Anything that touches money or stock runs inside one database transaction.",
         components: [
           {
-            layer: "Presentation Layer",
-            name: "Livewire 3 + Alpine.js Reactive Workspace",
+            layer: "Interface",
+            name: "Livewire 3 and Alpine.js",
             description:
-              "Fast POS terminal interface with instant barcode scanning, reactive cart state management, and real-time total recalculations without full page reloads.",
+              "The cashier screen handles barcode scans, the cart, and totals without a page reload.",
           },
           {
-            layer: "Domain Service Layer",
-            name: "CheckoutService, ShiftService & InventoryService",
+            layer: "Logic",
+            name: "Checkout, shift, and inventory services",
             description:
-              "Encapsulated domain logic handling multi-item checkout validation, shift opening/closing float reconciliations, and inter-branch transfer state machines.",
+              "Check the cart, reconcile the cash drawer, and move transfers through approval.",
           },
           {
-            layer: "Concurrency & Lock Layer",
-            name: "InnoDB Pessimistic Locking (lockForUpdate)",
+            layer: "Locking",
+            name: "InnoDB row locks",
             description:
-              "Acquires exclusive database row locks during inventory deductions inside DB::transaction(), serializing concurrent cashier requests and eliminating race conditions.",
+              "lockForUpdate holds the stock row during checkout, so sales of the same item happen one after another.",
           },
           {
-            layer: "Data Isolation Layer",
-            name: "Multi-Tenant Query Scoping & RBAC",
+            layer: "Access",
+            name: "Branch scoping and roles",
             description:
-              "Strict branch-level query isolation combined with Spatie RBAC guarding Superadmin, Branch Manager, and Cashier operational permissions.",
+              "Superadmin, branch manager, and cashier each see only what they should.",
           },
         ],
       },
       keyFeatures: [
         {
-          title: "Pessimistic Row-Locking Checkout",
-          description:
-            "Protects inventory counts from race conditions during simultaneous checkouts using InnoDB lockForUpdate inside atomic transactions.",
+          title: "Checkout that can't oversell",
+          description: "Stock is locked while a sale is being saved.",
         },
         {
-          title: "Multi-Tenant Branch Isolation",
-          description:
-            "Automated query scoping ensures staff access only their assigned branch inventory, sales logs, and registers.",
+          title: "Separate branches",
+          description: "Staff only see stock, sales, and registers from their own branch.",
         },
         {
-          title: "Cash Drawer Shift Audit & Reconciliation",
-          description:
-            "Mandatory shift opening float recording and end-of-shift physical cash counting with automated variance detection and audit trails.",
+          title: "Cash drawer check",
+          description: "Opening float, closing count, and the difference are recorded for every shift.",
         },
         {
-          title: "Atomic Inter-Branch Stock Transfers",
-          description:
-            "Two-phase transfer approval workflow that deducts transit stock and commits destination inventory only upon verified physical receipt.",
+          title: "Stock transfers",
+          description: "Stock leaves one branch and arrives at another only when someone confirms receiving it.",
         },
         {
-          title: "Gross Profit & COGS Analytics",
-          description:
-            "Real-time dashboards breaking down Cost of Goods Sold (HPP), revenue velocity, and net margins per product category and branch.",
+          title: "Profit report",
+          description: "Cost of goods, revenue, and margin by category and branch.",
         },
         {
-          title: "Notion-Inspired Workspace UI",
-          description:
-            "Tailwind CSS styled with custom Notion design tokens, including Notion Purple accents (#5645d4), 8px rectangular buttons, and database pastel chips.",
+          title: "Calm interface",
+          description: "Laid out like a Notion workspace, with soft color labels.",
         },
       ],
       technicalDecisions: [
         {
-          decision: "InnoDB Pessimistic Locking over Optimistic Locking",
+          decision: "Why lock rows up front",
           reason:
-            "Retail checkouts require immediate certainty; pessimistic locking guarantees immediate serial execution without frustrating rollback retries for cashiers during flash sale rushes.",
+            "At a register the answer has to be certain. Optimistic locking would let the sale fail at the end and make the cashier start over.",
         },
         {
-          decision: "Livewire 3 + Alpine.js over Separate SPA",
+          decision: "Why Livewire instead of a separate frontend",
           reason:
-            "Provides instantaneous reactivity for barcode scanning and cart modifications while retaining Laravel's robust server-side validation and authentication architecture.",
+            "Scanning and cart updates still feel instant, and Laravel keeps handling validation and sign-in.",
         },
         {
-          decision: "Domain Service Layer Architecture",
+          decision: "Why a service layer",
           reason:
-            "Decouples core checkout, inventory, and shift accounting algorithms from controllers, enabling clean automated testing and maintainability.",
+            "Checkout, stock, and shift rules can be tested without opening a page.",
         },
         {
-          decision: "Comprehensive Pest PHP Test Suite",
+          decision: "What the 39 tests cover",
           reason:
-            "39 automated unit and feature tests validating tenant scoping boundaries, atomic mutations, shift reconciliation calculations, and race condition prevention with 100% pass rate.",
+            "Branch boundaries, transactions, cash reconciliation, and two sales racing for the same item.",
         },
       ],
-      outcome:
-        "Delivered an enterprise-ready retail POS system with proven 100% test pass rate across 39 scenarios, absolute financial ledger integrity, zero inventory overselling under high concurrency, and a responsive Notion-like user experience.",
+      outcome: "The system runs end to end, and all 39 test scenarios pass, including simultaneous checkouts.",
     },
   },
   {
@@ -356,6 +346,8 @@ export const projects: Project[] = [
     subtitle: "Agentic AI × Hotel Management",
     tagline:
       "Autonomous AI co-pilot for real-time hospitality operations, booking orchestration, and guest workflow automation.",
+    summary:
+      "Hotel management with an AI agent on the side. Front-desk staff can ask it to check rooms or handle a booking in plain language.",
     description:
       "A next-generation hospitality management platform that combines property management (PMS) with an autonomous Agentic AI co-pilot. Built to assist front-desk staff in managing reservations, resolving guest requests, and querying live inventory through natural language tool-calling.",
     category: "Full-Stack & Autonomous AI",
@@ -373,15 +365,15 @@ export const projects: Project[] = [
     githubUrl: "https://github.com/neovdn/RoomMasterb-1",
     coverImage: "/image/roommaster.webp",
     featured: true,
+    scene: "open",
+    tint: "#CFE6DC",
     caseStudy: {
-      overview:
-        "RoomMaster was designed to solve operational friction in hospitality management. Traditional property management systems (PMS) force staff to navigate dense, multi-nested menus to check room availability, update guest preferences, and modify bookings. RoomMaster introduces an Agentic AI co-pilot that can reason, choose tools, and execute verified database transactions safely via natural language.",
       problem:
-        "Front-desk staff at boutique and mid-scale hotels spend considerable time performing repetitive multi-step operations in rigid legacy software. When guests request adjustments, such as room upgrades, late check-outs, or date shifts, staff must manually reconcile pricing rules, room inventory, and payment status, introducing delays and human error.",
+        "Front-desk staff click through layers of menus to check a room, move a booking, or note a guest's request. A simple change like a late check-out means comparing rates, availability, and payment by hand, while the guest waits.",
       solution:
-        "We built a modern web application powered by Next.js and Supabase, integrated with an autonomous AI reasoning engine. The AI co-pilot implements the ReAct (Reasoning + Acting) loop using LangChain and OpenAI function calling, allowing it to inspect live database schema, execute validation queries, generate booking modifications, and confirm destructive actions with human-in-the-loop safeguards.",
+        "RoomMaster is a hotel dashboard with an AI agent beside it. Staff type what they need in plain language. The agent picks the right tool, checks the live data, and asks for confirmation before it changes a booking or a bill.",
       myRole:
-        "Lead Full-Stack Engineer & AI Researcher. Responsible for the end-to-end architecture, Supabase PostgreSQL schema design with Row Level Security (RLS), LangChain agent tool definitions, front-end dashboard UI/UX in Next.js, and paper presentation.",
+        "I led the build: architecture, the Supabase schema and its access rules, the agent's tools, the dashboard, and the paper presentation.",
       technologies: [
         {
           category: "Frontend & UI",
@@ -398,96 +390,97 @@ export const projects: Project[] = [
       ],
       architecture: {
         summary:
-          "The architecture separates conversational intent from execution. The client interacts with the Next.js edge API route, which passes sanitized context to the LangChain ReAct agent. The agent invokes discrete TypeScript tools that execute validated Supabase queries under authenticated RLS policies.",
+          "The agent never writes to the database on its own. It can only call a fixed set of tools, and each tool follows the access rules of the person signed in.",
         components: [
           {
-            layer: "Client Layer",
-            name: "Next.js Dashboard & Co-Pilot Drawer",
-            description: "High-performance operational UI with real-time room grid, booking timeline, and floating conversational co-pilot.",
+            layer: "Interface",
+            name: "Next.js dashboard",
+            description:
+              "Room grid, booking timeline, and the chat drawer.",
           },
           {
-            layer: "Orchestration Layer",
-            name: "LangChain ReAct Agent",
-            description: "Autonomous reasoning engine that decomposes operator prompts into sequential tool actions with self-correcting validation.",
+            layer: "Agent",
+            name: "LangChain with the ReAct pattern",
+            description:
+              "Breaks a request into steps, picks a tool, and checks the result.",
           },
           {
-            layer: "Tool Execution Layer",
-            name: "Domain Tool Suite",
-            description: "Typed tool modules: `check_availability`, `modify_reservation`, `calculate_rate_delta`, and `dispatch_housekeeping`.",
+            layer: "Tools",
+            name: "Typed functions",
+            description:
+              "Check availability, change a reservation, calculate a rate difference, and send housekeeping.",
           },
           {
-            layer: "Data Layer",
-            name: "Supabase & PostgreSQL",
-            description: "Relational database with atomic ACID transactions, automated constraint checks, and role-based access control.",
+            layer: "Data",
+            name: "Supabase and PostgreSQL",
+            description:
+              "Transactions, constraints, and row-level security.",
           },
         ],
       },
       agenticWorkflow: {
-        title: "Autonomous Tool-Calling Workflow",
-        description: "How the co-pilot safely processes operator instructions without hallucinated database writes.",
+        title: "What happens after someone types a request",
+        description: "Example: move a guest to room 302 and apply a 10% loyalty discount.",
         steps: [
           {
-            step: "01",
-            label: "Prompt Ingestion & Context Parsing",
-            detail: "The operator inputs natural language command (e.g., 'Move guest John Doe to Room 302 and apply 10% loyalty discount'). Context includes active property ID and user session.",
+            label: "Read the request",
+            detail: "The agent gets the message along with the current property and staff session.",
           },
           {
-            step: "02",
-            label: "Reasoning & Tool Selection",
-            detail: "The LLM selects `query_guest`, checks target room occupancy via `verify_room_status`, and computes price adjustments via `apply_pricing_rules`.",
+            label: "Pick the tools",
+            detail: "It looks up the guest, checks that the room is free, and works out the new price.",
           },
           {
-            step: "03",
-            label: "Human-in-the-Loop Confirmation",
-            detail: "For destructive or billing actions, the agent formats a structured confirmation card with exact diffs before committing the PostgreSQL transaction.",
+            label: "Ask first",
+            detail: "If the change affects a booking or a bill, it shows exactly what will change and waits for a yes.",
           },
           {
-            step: "04",
-            label: "Atomic Execution & UI Sync",
-            detail: "The transaction executes in Supabase, and real-time subscription broadcasts the updated room card to the front-desk UI.",
+            label: "Save and refresh",
+            detail: "The change is saved in one transaction, and the room grid updates for everyone.",
           },
         ],
       },
       keyFeatures: [
         {
-          title: "Agentic AI Co-Pilot",
-          description: "Multi-turn autonomous assistant capable of executing complex hotel operations in seconds.",
+          title: "AI agent for the front desk",
+          description: "Handles requests that take several steps, in plain language.",
         },
         {
-          title: "Real-Time Room Grid & Inventory",
-          description: "Interactive visual matrix showing real-time occupancy, housekeeping status, and reservation locks.",
+          title: "Live room grid",
+          description: "Occupancy, housekeeping status, and held rooms at a glance.",
         },
         {
-          title: "Intelligent Guest Profiling",
-          description: "Tracks guest preferences, stay histories, and loyalty perks with instant retrieval for receptionists.",
+          title: "Guest profiles",
+          description: "Preferences, past stays, and loyalty perks.",
         },
         {
-          title: "Strict Data Safety & Audit Logs",
-          description: "Every automated tool action is logged with detailed input/output traces for compliance and operational transparency.",
+          title: "Activity log",
+          description: "Every action the agent takes is recorded with its input and result.",
         },
       ],
       technicalDecisions: [
         {
-          decision: "LangChain Tool Calling over Free-form Prompting",
-          reason: "Guarantees deterministic JSON outputs and prevents hallucinated SQL mutations on production hotel data.",
+          decision: "Why tool calling instead of free-form prompts",
+          reason:
+            "The model returns structured data for a known function. It can't invent its own SQL.",
         },
         {
-          decision: "Supabase RLS & Database Triggers",
-          reason: "Enforces multi-tenant data boundaries at the engine level rather than relying solely on application-level checks.",
+          decision: "Why row-level security",
+          reason:
+            "The database itself blocks access to another hotel's data, even if the app has a bug.",
         },
         {
-          decision: "Optimistic UI Updates with Realtime WebSockets",
-          reason: "Delivers instantaneous front-desk feedback while database locks resolve in the background.",
+          decision: "Why update the screen first",
+          reason:
+            "Staff see the change right away while the database finishes in the background.",
         },
       ],
-      outcome:
-        "RoomMaster demonstrated a 65% reduction in front-desk transaction time during simulated check-in and rebooking scenarios. The project was presented at an academic conference and serves as a flagship case study in applied agentic software engineering.",
       researchOrConference: {
-        title: "Agentic AI Co-Pilots in Operational Hospitality Management",
-        venue: "Academic Research & Presentation, 2026",
-        summary:
-          "Published and presented technical findings on integrating ReAct agent architectures with transactional relational databases in high-concurrency service environments.",
+        title: "Agentic AI co-pilots in hotel operations",
+        venue: "Presented at an academic conference, 2026",
+        summary: "How a ReAct agent can work safely with a transactional database.",
       },
+      outcome: "In simulated check-ins and rebookings, front-desk tasks took 65% less time.",
     },
   },
   {
@@ -498,6 +491,8 @@ export const projects: Project[] = [
     subtitle: "AI-Powered E-Commerce & Retail Forecasting",
     tagline:
       "Modern retail storefront with integrated demand forecasting and automated inventory reordering intelligence.",
+    summary:
+      "An online store that forecasts demand and suggests what to restock.",
     description:
       "A comprehensive digital commerce platform designed for regional retail distribution. Features a responsive customer storefront paired with an intelligent merchant analytics dashboard that forecasts inventory demand based on historical sales velocity and seasonal patterns.",
     category: "Full-Stack & Predictive Systems",
@@ -514,15 +509,14 @@ export const projects: Project[] = [
     githubUrl: "https://github.com/neovdn/mutiarabangsa",
     coverImage: "/image/mutiarabangsa.webp",
     featured: true,
+    tint: "#E9D9EC",
     caseStudy: {
-      overview:
-        "Mutiara Bangsa was created to bridge the gap between customer-facing retail commerce and backend supply chain visibility. By combining a modern web storefront with predictive inventory algorithms, it helps retailers forecast stock depletion and automate purchase order suggestions.",
       problem:
-        "Regional retail businesses frequently suffer from two opposing operational problems: catastrophic stockouts of high-velocity items and capital lockup from overstocking slow-moving goods. Traditional SMB inventory systems lack predictive capabilities.",
+        "Regional shops run out of the items that sell fastest and tie up money in the ones that don't. Most small inventory systems only show today's stock, not what is about to run out.",
       solution:
-        "Developed a unified Next.js web application with a Supabase PostgreSQL backend. On the customer side, it provides a lightning-fast catalog with instant search and cart checkout. On the administrative side, it provides automated moving-average demand forecasting and low-stock replenishment alerts.",
+        "One app with two sides. Customers get a store with search and a cart. The owner gets a dashboard that estimates when each item will run out and suggests what to reorder.",
       myRole:
-        "Lead Full-Stack Engineer. Architected the complete storefront and back-office dashboard, modeled the relational database for products, variants, and order fulfillment, and implemented the inventory forecasting engine.",
+        "I built the store, the dashboard, the database for products and orders, and the forecasting.",
       technologies: [
         {
           category: "Frontend",
@@ -539,34 +533,35 @@ export const projects: Project[] = [
       ],
       keyFeatures: [
         {
-          title: "Predictive Inventory Engine",
-          description: "Calculates estimated days-to-stockout based on weighted sales velocity and lead times.",
+          title: "Stock forecast",
+          description: "Estimates the days left for each item from recent sales and supplier lead time.",
         },
         {
-          title: "Frictionless Storefront",
-          description: "Optimized mobile-first shopping experience with category filtering and instant search.",
+          title: "Online store",
+          description: "Built for phones first, with categories and instant search.",
         },
         {
-          title: "Automated Reorder Recommendations",
-          description: "Generates one-click vendor purchase draft orders when stock levels breach calculated thresholds.",
+          title: "Reorder suggestions",
+          description: "Creates a draft purchase order when stock drops below the limit.",
         },
         {
-          title: "Order Fulfillment Dashboard",
-          description: "Comprehensive tracking from payment receipt to warehouse dispatch.",
+          title: "Order tracking",
+          description: "Follows an order from payment to dispatch.",
         },
       ],
       technicalDecisions: [
         {
-          decision: "Server-Side Rendering (SSR) for Product Catalog",
-          reason: "Ensures optimal SEO indexing and sub-second First Contentful Paint for mobile customers on varying connections.",
+          decision: "Why render the catalog on the server",
+          reason:
+            "Products show up in search engines and load quickly on slow connections.",
         },
         {
-          decision: "PostgreSQL Materialized Views for Analytics",
-          reason: "Pre-aggregates heavy sales velocity queries on a scheduled interval to prevent slowing down transactional checkout queries.",
+          decision: "Why precompute the sales reports",
+          reason:
+            "Heavy calculations run on a schedule, so they never slow down a customer's checkout.",
         },
       ],
-      outcome:
-        "Successfully deployed for production retail testing, eliminating manual spreadsheet inventory calculations and giving business owners clear visibility into their stock turnover cycles.",
+      outcome: "Deployed for retail testing. The owner no longer calculates stock in a spreadsheet.",
     },
   },
   {
@@ -577,6 +572,8 @@ export const projects: Project[] = [
     subtitle: "Enterprise Mobile HR & Geofencing Attendance",
     tagline:
       "Cross-platform mobile attendance and workforce verification with selfie validation and high-precision geofencing.",
+    summary:
+      "Attendance app with location checks and selfie check-in, built in Flutter.",
     description:
       "A cross-platform mobile application engineered for field personnel and corporate employees in the energy sector. Implements strict location geofencing, camera-based selfie check-in, and leave management workflows.",
     category: "Mobile Application (Flutter)",
@@ -594,15 +591,14 @@ export const projects: Project[] = [
     coverImage: "/image/migaskita.webp",
     images: ["/image/migaskita.webp", "/image/migaskita_phone.webp"],
     featured: true,
+    tint: "#D3DDF5",
     caseStudy: {
-      overview:
-        "MigasKita is an enterprise mobile workforce attendance platform built with Flutter and Firebase. It was designed to provide tamper-resistant attendance verification for distributed oil & gas field personnel across various operational sites.",
       problem:
-        "Traditional biometric fingerprint scanners are physically tethered to offices and unfeasible for dynamic job sites. Manual paper sign-ins or naive mobile apps are vulnerable to GPS spoofing and proxy check-ins.",
+        "Fingerprint scanners only work at the office, but field staff move between sites. Paper sign-ins and simple apps are easy to cheat with a fake GPS location or a friend checking in for you.",
       solution:
-        "Built a cross-platform Flutter application featuring polygon-based GPS geofencing, real-time mock-location detection, camera selfie capture with orientation verification, and offline-first syncing using Cloud Firestore.",
+        "A Flutter app that only allows check-in inside the assigned area, asks for a live selfie, and detects fake location apps. It keeps working offline and syncs once there's a signal.",
       myRole:
-        "Mobile Application Developer. Implemented the Flutter frontend, location service integration, camera capture module, mock GPS detection algorithms, and Firebase backend security rules.",
+        "I built the Flutter app, the location and camera features, the fake GPS detection, and the Firebase security rules.",
       technologies: [
         {
           category: "Mobile Development",
@@ -619,34 +615,35 @@ export const projects: Project[] = [
       ],
       keyFeatures: [
         {
-          title: "Strict Geofenced Check-In",
-          description: "Validates device coordinate accuracy against assigned workplace boundaries before enabling the check-in button.",
+          title: "Check-in by location",
+          description: "The button only works inside the assigned work area.",
         },
         {
-          title: "Selfie Capture Verification",
-          description: "Enforces live front-camera selfie capture with timestamp and location watermarking.",
+          title: "Selfie check",
+          description: "A live front-camera photo, stamped with time and place.",
         },
         {
-          title: "Anti-Spoofing Protections",
-          description: "Detects developer mode mock-location apps and rooted device integrity states.",
+          title: "Fake GPS detection",
+          description: "Spots mock location apps and rooted phones.",
         },
         {
-          title: "Leave & Shift Request Workflows",
-          description: "Self-service portal for staff to submit leave requests and track manager approvals.",
+          title: "Leave requests",
+          description: "Staff submit a request and follow its approval in the app.",
         },
       ],
       technicalDecisions: [
         {
-          decision: "Flutter for Multi-Platform Consistency",
-          reason: "Allowed deploying a single performant codebase across both Android and iOS devices used by diverse field workers.",
+          decision: "Why Flutter",
+          reason:
+            "One codebase covers both the Android and iOS phones that staff already use.",
         },
         {
-          decision: "Firestore Offline Persistence",
-          reason: "Ensures staff in remote field locations with intermittent cellular connectivity can record events that sync reliably upon reconnection.",
+          decision: "Why Firestore offline mode",
+          reason:
+            "Remote sites lose signal. Check-ins are stored on the phone and sent later.",
         },
       ],
-      outcome:
-        "Adopted by enterprise workforce teams, eliminating ghost attendance and providing management with verified daily timesheets.",
+      outcome: "Managers get verified daily attendance, without anyone checking in on behalf of someone else.",
     },
   },
   {
@@ -657,6 +654,8 @@ export const projects: Project[] = [
     subtitle: "Corporate Profile & Industrial Services",
     tagline:
       "Official corporate website and industrial service catalog developed as a client production solution via CodeVela.",
+    summary:
+      "Company website for an industrial services and construction contractor.",
     description:
       "A high-performance corporate web platform engineered for CV Chandra Kirana Indonesia, developed under CodeVela with Bernhardth Neo Videan as the developer. Features modern responsive typography, comprehensive industrial services overview, and seamless client inquiry channels.",
     category: "Web Engineering & Corporate Profile",
@@ -672,15 +671,14 @@ export const projects: Project[] = [
     githubUrl: undefined,
     coverImage: "/image/cki.webp",
     featured: true,
+    tint: "#D9E3CF",
     caseStudy: {
-      overview:
-        "CV Chandra Kirana Indonesia is an Indonesian industrial services and construction company. The company partnered with CodeVela (with Bernhardth Neo Videan as the developer) to engineer a modern, high-credibility corporate web presence that showcases their industrial capabilities, certifications, and service portfolio to prospective enterprise clients.",
       problem:
-        "The company lacked an authoritative digital presence that could clearly articulate their technical specifications, industrial service offerings, and credibility badges to institutional clients and B2B partners across Indonesia.",
+        "The company had no website that explained its services, specifications, and certifications to the businesses it wanted to work with.",
       solution:
-        "Engineered a fast, accessible, and responsive corporate web platform using Next.js and Tailwind CSS. The design focuses on clean industrial aesthetics, high-contrast typography, interactive service showcases, and direct B2B consultation inquiry flows.",
+        "A fast company website with a service catalog, a clear profile, and direct WhatsApp and email contact for new business.",
       myRole:
-        "Lead Web Developer & UI/UX Engineer (via CodeVela). Responsible for end-to-end development, responsive interface design, performance optimization, SEO metadata configuration, and production Vercel deployment.",
+        "I handled design, development, SEO, and deployment, working through Codevela.",
       technologies: [
         {
           category: "Frontend & UI",
@@ -693,34 +691,35 @@ export const projects: Project[] = [
       ],
       keyFeatures: [
         {
-          title: "Industrial Services Catalog",
-          description: "Comprehensive categorized display of specialized services and technical capabilities.",
+          title: "Service catalog",
+          description: "Services grouped by type, with the technical details buyers look for.",
         },
         {
-          title: "Responsive Corporate Showcase",
-          description: "Flawlessly optimized across mobile, tablet, and desktop display viewports.",
+          title: "Works on any screen",
+          description: "Laid out for phones, tablets, and desktops.",
         },
         {
-          title: "Direct B2B Communication Channels",
-          description: "Integrated WhatsApp & email inquiry pathways tailored for business procurement.",
+          title: "Direct contact",
+          description: "WhatsApp and email links for business inquiries.",
         },
         {
-          title: "SEO & Fast Loading Architecture",
-          description: "Engineered for top search engine indexing and sub-second page loads.",
+          title: "Found by search engines",
+          description: "Static pages with proper metadata.",
         },
       ],
       technicalDecisions: [
         {
-          decision: "Next.js Static Site Generation (SSG)",
-          reason: "Provides maximum delivery speed, top Lighthouse performance scores, and robust SEO crawlability for corporate discovery.",
+          decision: "Why static pages",
+          reason:
+            "The content rarely changes, so every page is built once and served right away.",
         },
         {
-          decision: "Tailwind CSS with Custom Industrial Palette",
-          reason: "Ensures cohesive branding aligned with Chandra Kirana Indonesia's professional corporate identity.",
+          decision: "Why a custom palette",
+          reason:
+            "The site uses the company's own colors, so it matches their other material.",
         },
       ],
-      outcome:
-        "Successfully launched at chandrakiranaindonesia.com, establishing an authoritative digital presence that drives inbound client inquiries and enhances corporate brand credibility.",
+      outcome: "Live at chandrakiranaindonesia.com, where new clients can reach the company directly.",
     },
   },
 ];
@@ -728,6 +727,7 @@ export const projects: Project[] = [
 export const experiences: Experience[] = [
   {
     id: "codevela",
+    projectSlug: "chandra-kirana-indonesia",
     period: "03/2026 – Present",
     company: "Codevela",
     role: "Founder & Full-Stack Developer",
@@ -750,6 +750,8 @@ export const experiences: Experience[] = [
     location: "Gresik, Indonesia",
     employmentType: "Internship",
     logo: "/image/gresikmigas.webp",
+    logoFill: true,
+    tint: "#D3DDF5",
     description:
       "Developed a Human Resource Management System (HRMS) mobile application using Flutter and Firebase.",
     highlights: [
@@ -767,6 +769,7 @@ export const experiences: Experience[] = [
     location: "Indonesia",
     employmentType: "Internship",
     logo: "/image/btpn.webp",
+    tint: "#F6DEC4",
     description:
       "Contributed to the development of various internal systems using Vue.js, Java, Go, SQL, and Git.",
     highlights: [
@@ -783,6 +786,7 @@ export const experiences: Experience[] = [
     location: "Indonesia",
     employmentType: "Internship",
     logo: "/image/ptsisi.webp",
+    tint: "#CBE6EA",
     description:
       "Developed a responsive company landing page using Bootstrap and Vue.js.",
     highlights: [
@@ -799,14 +803,32 @@ export const githubData: GithubData = {
   username: "neovdn",
   profileUrl: "https://github.com/neovdn",
   totalContributions: 0,
-  activeReposCount: 0,
-  longestStreakDays: 0,
-  topLanguages: [],
-  featuredRepos: [],
+  // Repo pilihan di luar project yang sudah tampil. Bahasa dan tanggal diperbarui dari GitHub.
+  featuredRepos: [
+    {
+      name: "loneventure",
+      description:
+        "Solo Dungeons & Dragons campaigns in the browser, with an AI dungeon master that runs the story.",
+      language: "TypeScript",
+      url: "https://github.com/neovdn/loneventure",
+    },
+    {
+      name: "petdect",
+      description:
+        "Cashier system for a waste bank, connected to a digital scale and a camera that detects the type of waste.",
+      language: "Blade",
+      url: "https://github.com/neovdn/petdect",
+    },
+    {
+      name: "machine-to-win",
+      description:
+        "Reads gold price candles from MetaTrader 5 and applies fixed rules to answer buy, sell, or wait.",
+      language: "Python",
+      url: "https://github.com/neovdn/machine-to-win",
+    },
+  ],
   contributionCalendar: {
     totalContributions: 0,
     weeks: [],
   },
-  contributionMatrix: [],
 };
-

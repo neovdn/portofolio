@@ -1,137 +1,68 @@
 "use client";
 
 import React, { useState } from "react";
-import { ContributionWeek } from "@/types";
+import { ContributionDay, ContributionWeek } from "@/types";
 import { cn } from "@/lib/utils";
 
 interface ContributionGridProps {
-  weeks?: ContributionWeek[];
-  totalContributions?: number;
+  weeks: ContributionWeek[];
+  totalContributions: number;
 }
 
-export function ContributionGrid({
-  weeks = [],
-  totalContributions = 0,
-}: ContributionGridProps) {
-  const [hoveredCell, setHoveredCell] = useState<{
-    week: number;
-    day: number;
-    count: number;
-    date?: string;
-  } | null>(null);
+const LEVELS = ["bg-[#E4E4E0]", "bg-[#BDBDB8]", "bg-[#868682]", "bg-[#4A4A47]", "bg-[#111111]"];
 
-  // Intensity color map (strictly monochromatic)
-  const getCellColor = (level: number) => {
-    switch (level) {
-      case 0:
-        return "bg-[#EBEBE8] border-[#DFDFDC]";
-      case 1:
-        return "bg-[#D0D0CC] border-[#B8B8B4]";
-      case 2:
-        return "bg-[#8A8A86] border-[#737370]";
-      case 3:
-        return "bg-[#454542] border-[#2E2E2C]";
-      case 4:
-        return "bg-[#111111] border-[#000000]";
-      default:
-        return "bg-[#EBEBE8] border-[#DFDFDC]";
-    }
-  };
+const plural = (n: number) => `${n} contribution${n === 1 ? "" : "s"}`;
 
-  const formatDate = (dateStr: string) => {
-    try {
-      const d = new Date(dateStr + "T00:00:00");
-      return d.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      });
-    } catch {
-      return dateStr;
-    }
-  };
+function formatDate(date: string) {
+  return new Date(`${date}T00:00:00`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+export function ContributionGrid({ weeks, totalContributions }: ContributionGridProps) {
+  const [hovered, setHovered] = useState<ContributionDay | null>(null);
+
+  // Di layar HP hanya separuh tahun terakhir yang tampil supaya kotaknya tetap terbaca
+  const hiddenOnMobile = weeks.length - 26;
 
   return (
-    <div className="w-full overflow-x-auto pb-2">
-      <div className="min-w-[680px] flex flex-col gap-2">
-        {/* Heatmap Grid */}
-        <div className="flex gap-1.5 items-start">
-          {/* Day of week labels */}
-          <div className="flex flex-col justify-between h-[84px] py-1 text-[10px] font-mono text-[#737373] pr-2 select-none">
-            <span>Mon</span>
-            <span>Wed</span>
-            <span>Fri</span>
-          </div>
-
-          {/* Weeks Columns */}
-          <div className="flex gap-[3.5px]">
-            {weeks.length > 0 ? (
-              weeks.map((week, weekIdx) => (
-                <div key={weekIdx} className="flex flex-col gap-[3.5px]">
-                  {week.days.map((day, dayIdx) =>
-                    day ? (
-                      <div
-                        key={dayIdx}
-                        onMouseEnter={() =>
-                          setHoveredCell({
-                            week: weekIdx + 1,
-                            day: dayIdx,
-                            count: day.count,
-                            date: day.date,
-                          })
-                        }
-                        onMouseLeave={() => setHoveredCell(null)}
-                        className={cn(
-                          "w-[11px] h-[11px] rounded-[2px] border transition-transform duration-150 cursor-pointer hover:scale-125",
-                          getCellColor(day.level)
-                        )}
-                      />
-                    ) : (
-                      <div
-                        key={dayIdx}
-                        className="w-[11px] h-[11px] rounded-[2px] opacity-0 pointer-events-none"
-                      />
-                    )
-                  )}
-                </div>
-              ))
-            ) : (
-              <div className="h-[98px] flex items-center justify-center text-xs font-mono text-[#737373] w-full">
-                No contribution data recorded
-              </div>
+    <div>
+      <div
+        role="img"
+        aria-label={`GitHub contribution calendar, ${plural(totalContributions)} in the last year`}
+        onPointerLeave={() => setHovered(null)}
+        className="flex gap-[3px] sm:gap-1"
+      >
+        {weeks.map((week, weekIndex) => (
+          <div
+            key={weekIndex}
+            className={cn(
+              "flex-1 flex-col gap-[3px] sm:flex sm:gap-1",
+              weekIndex < hiddenOnMobile ? "hidden" : "flex"
             )}
+          >
+            {week.days.map((day, dayIndex) => (
+              <div
+                key={dayIndex}
+                onPointerEnter={() => setHovered(day)}
+                className={cn(
+                  "aspect-square w-full rounded-[2px] sm:rounded-[3px]",
+                  day ? LEVELS[day.level] ?? LEVELS[0] : "invisible",
+                  day && hovered?.date === day.date && "outline-2 outline-offset-1 outline-[#111111]"
+                )}
+              />
+            ))}
           </div>
-        </div>
-
-        {/* Legend & Hover Status Bar */}
-        <div className="flex items-center justify-between pt-3 border-t border-[#EBEBE8] text-[11px] font-mono text-[#737373]">
-          <div>
-            {hoveredCell ? (
-              <span className="text-[#111111] font-semibold">
-                {hoveredCell.count} contribution{hoveredCell.count === 1 ? "" : "s"} on{" "}
-                {hoveredCell.date
-                  ? formatDate(hoveredCell.date)
-                  : `Week ${hoveredCell.week}`}
-              </span>
-            ) : (
-              <span>
-                {totalContributions} total contribution
-                {totalContributions === 1 ? "" : "s"} in the last year
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1.5 select-none">
-            <span className="text-[10px]">Less</span>
-            <div className="w-[10px] h-[10px] rounded-[2px] bg-[#EBEBE8] border border-[#DFDFDC]" />
-            <div className="w-[10px] h-[10px] rounded-[2px] bg-[#D0D0CC] border border-[#B8B8B4]" />
-            <div className="w-[10px] h-[10px] rounded-[2px] bg-[#8A8A86] border border-[#737370]" />
-            <div className="w-[10px] h-[10px] rounded-[2px] bg-[#454542] border border-[#2E2E2C]" />
-            <div className="w-[10px] h-[10px] rounded-[2px] bg-[#111111] border border-[#000000]" />
-            <span className="text-[10px]">More</span>
-          </div>
-        </div>
+        ))}
       </div>
+
+      <p className="mt-4 text-[15px] tabular-nums text-[#5C5C5A]">
+        {hovered
+          ? `${plural(hovered.count)} on ${formatDate(hovered.date)}`
+          : `${plural(totalContributions)} in the last year`}
+      </p>
     </div>
   );
 }

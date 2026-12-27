@@ -68,11 +68,11 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
   }, [isHomePage]);
 
   const navItems = [
-    { label: "WORK", href: isHomePage ? "#work" : "/#work", id: "work" },
-    { label: "EXPERIENCE", href: isHomePage ? "#experience" : "/#experience", id: "experience" },
-    { label: "STACK", href: isHomePage ? "#stack" : "/#stack", id: "stack" },
-    { label: "GITHUB", href: isHomePage ? "#github" : "/#github", id: "github" },
-    { label: "CONTACT", href: isHomePage ? "#contact" : "/#contact", id: "contact" },
+    { label: "Work", href: isHomePage ? "#work" : "/#work", id: "work" },
+    { label: "Experience", href: isHomePage ? "#experience" : "/#experience", id: "experience" },
+    { label: "Stack", href: isHomePage ? "#stack" : "/#stack", id: "stack" },
+    { label: "GitHub", href: isHomePage ? "#github" : "/#github", id: "github" },
+    { label: "Contact", href: isHomePage ? "#contact" : "/#contact", id: "contact" },
   ];
 
   return (
@@ -80,12 +80,17 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
       {/* Floating Island Navbar — hides on scroll-down, shows on scroll-up */}
       <header
         className={cn(
-          "fixed top-4 sm:top-6 left-0 right-0 z-40 px-4 sm:px-8 lg:px-12 pointer-events-none",
+          "fixed top-4 sm:top-6 left-0 right-0 z-40 px-6 sm:px-10 lg:px-12 pointer-events-none",
           "transition-all duration-300 ease-in-out",
           visible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4"
         )}
       >
-        <div className="relative max-w-7xl mx-auto flex items-center justify-between pointer-events-auto">
+        <div
+          className={cn(
+            "relative mx-auto flex items-center justify-between pointer-events-auto",
+            isHomePage ? "max-w-7xl" : "max-w-5xl"
+          )}
+        >
 
           {/* Brand — bare black box, no container */}
           <Link
@@ -108,10 +113,12 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
                 setActiveSection("hero");
               }
             }}
-            className="font-mono text-xs font-bold px-2 py-1 bg-[#111111] text-[#F5F5F3] hover:bg-[#262626] transition-colors cursor-pointer"
-            aria-label="Home — Bernhardth Neo Videan"
+            className="group flex h-11 min-w-11 items-center"
+            aria-label="Home, Bernhardth Neo Videan"
           >
-            NV
+            <span className="bg-[#111111] px-2 py-1 font-mono text-xs font-bold text-[#F5F5F3] transition-colors group-hover:bg-[#333333]">
+              NV
+            </span>
           </Link>
 
           {/* Center Navigation Pill (Desktop) — Dikunci tepat di sumbu tengah 50% layar */}
@@ -123,7 +130,7 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
                   key={item.label}
                   href={item.href}
                   className={cn(
-                    "font-mono text-[11px] font-semibold tracking-wider px-3.5 py-1.5 rounded-full transition-all",
+                    "text-sm font-medium px-3.5 py-1.5 rounded-full transition-all",
                     isActive
                       ? "text-[#111111] bg-[#EBEBE8]"
                       : "text-[#444444] hover:text-[#111111] hover:bg-[#EBEBE8]/70"
@@ -141,7 +148,7 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
             {onOpenCommandPalette && (
               <button
                 onClick={onOpenCommandPalette}
-                className="flex items-center justify-center w-9 h-9 rounded-xl bg-[#FFFFFF]/90 backdrop-blur-md border border-[#D9D9D9] shadow-sm hover:border-[#111111] hover:bg-[#F5F5F3] transition-all cursor-pointer"
+                className="flex items-center justify-center w-11 h-11 rounded-full bg-[#FFFFFF]/90 backdrop-blur-md border border-[#D9D9D9] shadow-sm hover:border-[#111111] hover:bg-[#F5F5F3] transition-all cursor-pointer"
                 title="Open Command Palette (Cmd+K)"
                 aria-label="Open Command Search"
               >
@@ -152,7 +159,7 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
             {/* CV Button */}
             <Link
               href="/cv"
-              className="hidden sm:flex items-center gap-1 h-9 px-3.5 rounded-xl bg-[#111111] text-[#F5F5F3] hover:bg-[#262626] font-mono text-[11px] font-semibold tracking-wider shadow-sm transition-all"
+              className="hidden sm:flex items-center gap-1 h-11 px-4 rounded-full bg-[#111111] text-[#F5F5F3] hover:bg-[#262626] text-sm font-medium shadow-sm transition-all"
               title="Curriculum Vitae"
             >
               <span>CV</span>
@@ -162,7 +169,7 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
             {/* Mobile Menu Button */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden flex items-center justify-center w-9 h-9 rounded-xl bg-[#FFFFFF]/90 backdrop-blur-md border border-[#D9D9D9] shadow-sm hover:bg-[#EBEBE8] transition-colors cursor-pointer"
+              className="md:hidden flex items-center justify-center w-11 h-11 rounded-full bg-[#FFFFFF]/90 backdrop-blur-md border border-[#D9D9D9] shadow-sm hover:bg-[#EBEBE8] transition-colors cursor-pointer"
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <X className="w-4 h-4 text-[#111111]" /> : <Menu className="w-4 h-4 text-[#111111]" />}
@@ -176,12 +183,10 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
         <div className="fixed inset-0 z-50 bg-[#F5F5F3] pt-24 px-6 flex flex-col justify-between pb-10 md:hidden">
           <div className="flex flex-col gap-5">
             <div className="flex items-center justify-between pb-3 border-b border-[#D9D9D9]">
-              <span className="font-mono text-xs text-[#737373] tracking-widest uppercase">
-                NAVIGATION
-              </span>
+              <span className="text-base text-[#5C5C5A]">Menu</span>
               <button
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-1 text-[#111111]"
+                className="flex h-11 w-11 items-center justify-center text-[#111111]"
                 aria-label="Close menu"
               >
                 <X className="w-5 h-5" />
@@ -204,7 +209,7 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
               onClick={() => setMobileMenuOpen(false)}
               className="text-xl font-sans font-medium text-[#111111] border-b border-[#D9D9D9] pb-3 flex items-center justify-between"
             >
-              <span>CURRICULUM VITAE</span>
+              <span>Curriculum vitae</span>
               <ArrowUpRight className="w-5 h-5 text-[#737373]" />
             </Link>
           </div>
@@ -212,7 +217,7 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
           <div className="flex flex-col gap-2 pt-6 border-t border-[#D9D9D9]">
             <a
               href={personalInfo.socials.email}
-              className="text-xs font-mono text-[#737373] hover:text-[#111111]"
+              className="text-base text-[#5C5C5A] hover:text-[#111111]"
             >
               {personalInfo.email}
             </a>
